@@ -411,7 +411,7 @@ duplicar una auditoría—: dejaron de mostrarse, no se borraron.
 - **Umbrales de delivery** — qué porcentaje de reclamos, cancelaciones, demora y disponibilidad
   es aceptable. Sin eso la pantalla muestra los números sin semáforo.
 - placeId de Censurado Luuma.
-- **Acceso de los socios (29/09/2026):** Gastón Gil (Gmail), Tomás y Benjamín Hansen (@cenforgastro.com) cargados en `emails_autorizados`. cenforgastro.com tiene el correo en Hostinger, no en Google: los Hansen entran solo si crean una cuenta de Google con ese mail. Si no pueden, pedir un Gmail.
+- **Acceso de los socios (29/09/2026):** Gastón Gil (Gmail), Tomás y Benjamín Hansen (@cenforgastro.com) cargados en `emails_autorizados`. cenforgastro.com tiene el correo en Hostinger, no en Google: no pudieron entrar con ese mail y el 05/10/2026 se sumaron sus Gmail (hansenbenjamin89@ y tomashansen94@). Gastón entró el 30/09.
 
 **Identidad visual:** CENFOR no tiene. Daniela decidió el 25/09/2026 que la paleta la definimos
 nosotros más adelante (`src/lib/marca.ts`, feature C11).
