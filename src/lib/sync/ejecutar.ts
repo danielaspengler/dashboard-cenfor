@@ -7,6 +7,7 @@ import { esPestañaDeAuditoria, parseAuditorias, rangosDe } from "@/lib/parsers/
 import { parseEconomico } from "@/lib/parsers/economico";
 import {
   parseComentarios,
+  parseFechasDeVisita,
   parseNombresDeSeccion,
   type ComentariosVisita,
 } from "@/lib/parsers/mystery";
@@ -171,15 +172,19 @@ async function syncMystery(
     // por marca temporal. Como los nombres de sección, son contenido del
     // informe y no dato del que dependa un puntaje: si la hoja falta, las
     // visitas se guardan igual, sin texto.
+    //
+    // De la misma hoja sale la fecha real de la visita: la hoja de puntajes de
+    // Censurado no la trae. Si la hoja falla, queda la fecha de carga.
     let comentarios = new Map<string, ComentariosVisita>();
+    let fechasDeVisita = new Map<string, string>();
     try {
-      comentarios = parseComentarios(
-        await fetchSheetValues(planilla, HOJAS.mysteryRespuestas),
-      );
+      const respuestas = await fetchSheetValues(planilla, HOJAS.mysteryRespuestas);
+      comentarios = parseComentarios(respuestas);
+      fechasDeVisita = parseFechasDeVisita(respuestas);
     } catch {
       descartadas.push({
         motivo: "no se pudo leer la hoja de respuestas del formulario",
-        detalle: `${marca}: las visitas quedan sin los comentarios de la visita`,
+        detalle: `${marca}: las visitas quedan sin comentarios y con la fecha de carga`,
       });
     }
 
@@ -198,7 +203,7 @@ async function syncMystery(
       aGuardar.push({
         location_id,
         form_timestamp: v.form_timestamp,
-        visit_date: v.visit_date,
+        visit_date: (v.form_timestamp && fechasDeVisita.get(v.form_timestamp)) || v.visit_date,
         evaluator: v.evaluator,
         experience_type: v.experience_type,
         score_pct: v.score_pct,

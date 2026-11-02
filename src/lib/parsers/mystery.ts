@@ -99,6 +99,43 @@ export function parseComentarios(valores: string[][]): Map<string, ComentariosVi
   return porTimestamp;
 }
 
+/**
+ * La fecha en que se hizo cada visita, desde la hoja de RESPUESTAS del formulario.
+ *
+ * La marca temporal es el momento en que se cargó el formulario, que puede ser
+ * días después de la visita. La hoja de puntajes de Censurado no trae la fecha
+ * de la visita, y hasta el 02/11/2026 el sync usaba la marca temporal en su
+ * lugar.
+ *
+ * Censurado la pregunta dos veces según el bloque: «Fecha de la visita» en take
+ * away y «Fecha de pedido» en delivery. Gana la primera con dato. Se indexa por
+ * marca temporal, como los comentarios.
+ */
+export function parseFechasDeVisita(valores: string[][]): Map<string, string> {
+  const porTimestamp = new Map<string, string>();
+  const encabezados = (valores[0] ?? []).map((h) => normalizar(String(h ?? "")));
+  const cTimestamp = encabezados.indexOf("marca temporal");
+  if (cTimestamp === -1) return porTimestamp;
+
+  const cFechas = encabezados
+    .map((h, i) => (h === "fecha de la visita" || h === "fecha de pedido" ? i : -1))
+    .filter((i) => i >= 0);
+
+  for (let n = 1; n < valores.length; n++) {
+    const fila = valores[n] ?? [];
+    const timestamp = aTimestampISO(fila[cTimestamp]);
+    if (!timestamp) continue;
+    for (const i of cFechas) {
+      const fecha = aFechaISO(fila[i]);
+      if (fecha) {
+        porTimestamp.set(timestamp, fecha);
+        break;
+      }
+    }
+  }
+  return porTimestamp;
+}
+
 /** Clasificación tal como la define la planilla: >=90 / >=75 / >=60 / resto. */
 export function clasificar(scorePct: number): string {
   if (scorePct >= 90) return "Excelente";

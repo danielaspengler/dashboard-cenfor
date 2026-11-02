@@ -7,7 +7,7 @@
 > archivo (estado). El detalle rico de todo lo construido antes del arnés está en
 > `../../memory.md` y `../HANDOFF.md`.
 
-**Última actualización:** 2026-09-28
+**Última actualización:** 2026-11-02 (correcciones de fecha de MS, Recta Martinolli y cancelación evitable de PedidosYa: ver HISTORY)
 **Feature activa:** ninguna. C17 (histórico de auditorías) cerrada el 25/09/2026: los datos ya
 están en la base y el código se publicó el mismo día (commit 53409b1).
 **Lo primero que conviene abrir:** los pendientes con el cliente (umbrales de delivery, Woops,
