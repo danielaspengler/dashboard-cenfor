@@ -135,6 +135,11 @@ export async function getVisitas(): Promise<VisitaFila[]> {
 /** El desglose por dimensión que trae la tabla de resultados de la planilla. */
 export type DimensionAuditoria = {
   letra: string;
+  /**
+   * Llave para comparar meses (C18): la letra no sirve porque Luuma tiene 7
+   * categorías y no 9. Falta en las auditorías anteriores a agosto 2026.
+   */
+  codigo?: string | null;
   nombre: string;
   peso_pct: number | null;
   pct: number | null;

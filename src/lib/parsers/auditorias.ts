@@ -1,64 +1,102 @@
 import { aFechaISO, aPorcentaje, normalizar, type ResultadoSync } from "./comunes";
 
-// FUENTE: planilla "Auditoria puntajes", una pestaña por local.
+// FUENTE: planilla "Auditoria puntajes" (C18).
 //
-// Es la fuente más frágil de las tres, y por dos motivos:
+// DISEÑO NUEVO (desde septiembre 2026): una pestaña por auditoría, con nombre
+// "Local DD-MM-AAAA" ("Urca 20-09-2026"), columnas B a E. La planilla dejó de
+// ser una plantilla que se pisa: es un registro, y cada auditoría nueva entra
+// sola.
 //
-// 1. NO ES UN REGISTRO, ES UNA PLANTILLA. Cada pestaña guarda UNA sola
-//    auditoría: la última que se hizo en ese local. Cuando auditen de
-//    nuevo, la anterior desaparece. Guardando cada corrida en la base con
-//    dedup por local+fecha, el dashboard se convierte en el archivo
-//    histórico que la planilla no tiene. Ese es el valor concreto de este
-//    sync, más allá de mostrar el número de hoy.
+// Las pestañas del diseño anterior ("Nueva Cba", "Gral Paz", "Check Luuma"…)
+// guardan solo agosto 2026, que ya está en la base. Por decisión de Daniela
+// (05/11/2026) el sync ya no las lee. "Check list" es la plantilla en blanco:
+// no cumple el patrón y queda afuera sola.
 //
-// 2. LOS NOMBRES DE PESTAÑA NO SON CONFIABLES. "Gral Paz", "Nueva Cba",
-//    "Check Luuma" no coinciden con ningún local. Por eso el local se lee
-//    del campo LOCAL de adentro de la hoja, y las pestañas se recorren
-//    todas: si mañana agregan "Poeta" o renombran una, el sync la levanta
-//    sin que haya que tocar código.
+// Dentro de cada pestaña:
+// - El encabezado (B3:C8) se ubica por la etiqueta de la columna B.
+// - Secciones, fotos y «TABLA DE RESULTADOS» cambian de fila en cada pestaña:
+//   se buscan por texto.
+// - No se asume cantidad de categorías ni letras: Luuma tiene 7 y no 9, y su
+//   «D)» es Cocina. La categoría se identifica por su título.
+// - El puntaje se LEE de C8. La planilla ya resolvió NM (50% del ítem) y NA
+//   (no cuenta); recalcularlo acá duplicaría esa regla.
+//
+// Este módulo no conoce la base: devuelve el texto del local y el sync lo
+// resuelve contra `locations` y arma la clave.
 
-/** Pestañas que no son auditorías de un local. */
-const PESTAÑAS_IGNORADAS = ["check list", "checklist", "plantilla", "instrucciones"];
+const TITULO_NUEVO = /^(.+) (\d{2})-(\d{2})-(\d{4})$/;
 
-// Posiciones dentro de cada pestaña. Acá sí son fijas: es un formulario
-// con celdas combinadas, no una tabla con encabezados que se puedan
-// buscar por nombre. Si el cliente rediseña la plantilla, este sync deja
-// de encontrar los campos y lo reporta en vez de inventar valores.
-export const CELDAS = { local: "D3", fecha: "O4", auditor: "D5", franquiciado: "D4", puntaje: "Z6" };
+/** Se pide B:E de cada pestaña. La más larga relevada llega a la fila 184. */
+const RANGO = "B1:E400";
 
-// El bloque con el desglose por dimensión —«TABLA DE RESULTADOS»— NO está en
-// la misma fila en todas las pestañas: arranca en la 113 en cinco locales y en
-// la 83 en «Check Luuma». Por eso acá no hay una celda fija: se pide un rango
-// ancho y el parser busca el encabezado por su texto, como hacen los demás.
-const RANGO_DIMENSIONES = "A70:U140";
+// Columnas dentro del rango pedido (B = 0).
+const COL = { etiqueta: 0, valor: 1, peso: 1, alcanzado: 2, global: 3 };
 
-// Columnas de esa tabla, contadas desde la A del rango pedido.
-const COL = { dimension: 1, peso: 12, alcanzado: 13 };
+const ETIQUETAS = {
+  local: "local",
+  franquiciado: "franquiciado",
+  auditor: "auditor",
+  fecha: "fecha",
+  puntaje: "puntaje final obtenido",
+};
+
+/** Diferencia tolerada entre C8 y el resultado global de la tabla, en puntos. */
+const TOLERANCIA_PUNTAJE = 0.01;
 
 /**
- * Nombre corto de cada dimensión.
+ * Equivalencias de categoría, por título normalizado.
  *
- * La planilla las titula «A) INICIO DE LA AUDITORÍA - FORMALIDADES», que en una
- * tabla no entra. La letra es la llave estable: si el cliente reescribe el
- * título, la fila se sigue reconociendo. Un título con una letra que no esté
- * acá se guarda con el texto de la planilla, sin romper nada.
+ * `codigo` es la llave para comparar meses: agosto se guardó con nombres
+ * cortos y el diseño nuevo trae títulos largos. "Mostrador y atención" es solo
+ * de Luuma y no equivale a Mostrador ni a Atención.
  */
-const NOMBRES_DIMENSION: Record<string, string> = {
-  A: "Formalidades",
-  B: "Fachada y vidriera",
-  C: "Mostrador",
-  D: "Atención al cliente",
-  E: "Sector de caja",
-  F: "Cocina",
-  G: "Stocks disponibles",
-  H: "Elementos de seguridad",
-  I: "Calif. final auditor",
+const CATEGORIAS: Record<string, { codigo: string; nombre: string }> = {
+  "inicio de la auditoria - formalidades": { codigo: "formalidades", nombre: "Formalidades" },
+  "revision de la fachada y vidriera del local": { codigo: "fachada", nombre: "Fachada y vidriera" },
+  mostrador: { codigo: "mostrador", nombre: "Mostrador" },
+  "atencion al cliente": { codigo: "atencion", nombre: "Atención al cliente" },
+  "mostrador y atencion al cliente": { codigo: "mostrador_atencion", nombre: "Mostrador y atención" },
+  "sector de caja": { codigo: "caja", nombre: "Sector de caja" },
+  cocina: { codigo: "cocina", nombre: "Cocina" },
+  "revision de los productos y stocks disponibles": { codigo: "stocks", nombre: "Stocks disponibles" },
+  "cumplimiento de elementos de seguridad": { codigo: "seguridad", nombre: "Elementos de seguridad" },
+  "calificacion final del auditor": { codigo: "calificacion", nombre: "Calif. final auditor" },
 };
+
+/** Respuestas que la planilla admite. Los números (preguntas de 0 a 5) también valen. */
+const RESPUESTAS_VALIDAS = new Set([
+  "si", "no", "nm", "na", "excelente", "muy bueno", "bueno", "regular", "malo",
+]);
+
+/**
+ * Nombre oficial de auditores y franquiciados, por variante normalizada.
+ *
+ * Confirmados por Daniela el 05/11/2026. Las planillas van a tener listas
+ * desplegables desde ahora; esto cubre las pestañas que ya se cargaron a mano
+ * ("Juli", "Julian Bertona"). Un nombre que no esté acá se guarda tal cual.
+ */
+const NOMBRES_OFICIALES: Record<string, string> = {
+  julieta: "Julieta",
+  juli: "Julieta",
+  "julian bertona": "Julián Bertona",
+};
+
+/** El nombre oficial si es una variante conocida; si no, el texto tal cual. */
+export function nombreOficial(t: string): string {
+  return NOMBRES_OFICIALES[normalizar(t)] ?? t;
+}
+
+/** Textos que aparecen en FRANQUICIADO y no son un nombre. */
+const NO_ES_NOMBRE = [/no me acuerdo/, /\bno se\b/, /sin dato/, /desconocid/, /^n\/?a$/, /^s\/?d$/];
 
 export type Dimension = {
   /** La letra que la planilla le pone al bloque: A, B, C… */
   letra: string;
+  /** Llave estable para comparar meses. null si el título no está en la tabla de equivalencias. */
+  codigo: string | null;
   nombre: string;
+  /** El título tal como lo escribe la planilla. */
+  titulo?: string;
   /** Cuánto pesa en el puntaje final, en porcentaje. */
   peso_pct: number | null;
   /** Cuánto alcanzó el local, en porcentaje. */
@@ -66,113 +104,169 @@ export type Dimension = {
 };
 
 export type AuditoriaCruda = {
+  /** Texto con el que la planilla nombra al local (C3, o la pestaña sin la fecha). */
   audit_sheet_label: string;
   audit_date: string;
   auditor: string | null;
   franchisee: string | null;
   score_pct: number;
-  /** El desglose por dimensión. Vacío si la pestaña no trae la tabla. */
+  /** El desglose por categoría. Vacío si la pestaña no trae la tabla. */
   categories: Dimension[];
+  needs_review: boolean;
+  review_notes: string[];
   source_sheet: string;
-  source_row_hash: string;
 };
 
+/** Pestaña del diseño nuevo: "Local DD-MM-AAAA". */
 export function esPestañaDeAuditoria(titulo: string): boolean {
-  return !PESTAÑAS_IGNORADAS.includes(normalizar(titulo));
+  return TITULO_NUEVO.test(titulo);
 }
 
 /** Rangos a pedir por pestaña, para traer todo en una sola llamada. */
 export function rangosDe(titulo: string): string[] {
-  return [
-    ...Object.values(CELDAS).map((celda) => `'${titulo}'!${celda}`),
-    `'${titulo}'!${RANGO_DIMENSIONES}`,
-  ];
+  return [`'${titulo}'!${RANGO}`];
+}
+
+const texto = (v: unknown) => String(v ?? "").trim();
+const vacia = (fila: unknown[] | undefined) => !fila || fila.every((c) => !texto(c));
+
+/** El valor de la columna C en la fila cuya columna B dice `etiqueta`. */
+function campo(bloque: unknown[][], etiqueta: string): unknown {
+  // Solo las primeras filas: más abajo "AUDITOR" aparece dentro de
+  // «I) CALIFICACIÓN FINAL DEL AUDITOR».
+  for (const fila of bloque.slice(0, 15)) {
+    if (normalizar(texto(fila?.[COL.etiqueta])) === etiqueta) return fila?.[COL.valor];
+  }
+  return undefined;
+}
+
+function partesDelTitulo(titulo: string): { local: string; fecha: string } | null {
+  const m = titulo.match(TITULO_NUEVO);
+  if (!m) return null;
+  const [, local, d, mes, anio] = m;
+  return { local: local.trim(), fecha: `${anio}-${mes}-${d}` };
+}
+
+/** null si está vacío, es ".", no tiene letras o es una frase que no es un nombre. */
+export function franquiciadoONulo(v: unknown): string | null {
+  const t = texto(v);
+  if (!/\p{L}/u.test(t)) return null;
+  const n = normalizar(t);
+  return NO_ES_NOMBRE.some((r) => r.test(n)) ? null : nombreOficial(t);
 }
 
 /**
- * El desglose por dimensión de una pestaña.
- *
- * Se ubica la fila de encabezados por su texto («DIMENSION AUDITADA») y de ahí
- * para abajo se toman las filas que empiezan con una letra y un paréntesis:
- * «A) INICIO DE LA AUDITORÍA - FORMALIDADES». La lista termina en la primera
- * fila que no tiene esa forma.
- *
- * Si la tabla no aparece, se devuelve una lista vacía en vez de un error: el
- * puntaje final —que es lo que el dashboard ya mostraba— sigue estando en su
- * celda, y una plantilla vieja no tiene por qué tumbar la fuente entera.
+ * La «TABLA DE RESULTADOS»: desde «DIMENSION AUDITADA» hasta la primera fila
+ * que no tenga la forma «A) TÍTULO». El resultado global está en la columna E
+ * de la primera categoría (celda combinada).
  */
-function dimensionesDe(rangos: Record<string, string[][]>, titulo: string): Dimension[] {
-  const bloque = rangos[`'${titulo}'!${RANGO_DIMENSIONES}`] ?? [];
+function tablaDeResultados(bloque: unknown[][]): {
+  dimensiones: Dimension[];
+  global: number | null;
+  encontrada: boolean;
+} {
   const iEncabezado = bloque.findIndex((f) =>
-    normalizar(String(f?.[COL.dimension] ?? "")).startsWith("dimension auditada"),
+    normalizar(texto(f?.[COL.etiqueta])).startsWith("dimension auditada"),
   );
-  if (iEncabezado === -1) return [];
+  if (iEncabezado === -1) return { dimensiones: [], global: null, encontrada: false };
 
   const dimensiones: Dimension[] = [];
   for (let i = iEncabezado + 1; i < bloque.length; i++) {
     const fila = bloque[i] ?? [];
-    const etiqueta = String(fila[COL.dimension] ?? "").trim();
-    const m = etiqueta.match(/^([A-Z])\)\s*(.+)$/);
+    const m = texto(fila[COL.etiqueta]).match(/^([A-Z])\)\s*(.+)$/);
     if (!m) break;
+    const titulo = m[2].trim();
+    const eq = CATEGORIAS[normalizar(titulo)];
     dimensiones.push({
       letra: m[1],
-      nombre: NOMBRES_DIMENSION[m[1]] ?? m[2].trim(),
+      codigo: eq?.codigo ?? null,
+      nombre: eq?.nombre ?? titulo,
+      titulo,
       peso_pct: aPorcentaje(fila[COL.peso]),
       pct: aPorcentaje(fila[COL.alcanzado]),
     });
   }
-  return dimensiones;
+  const global = aPorcentaje(bloque[iEncabezado + 1]?.[COL.global]);
+  return { dimensiones, global, encontrada: true };
 }
 
-function valorDe(rangos: Record<string, string[][]>, titulo: string, celda: string): string {
-  const v = rangos[`'${titulo}'!${celda}`];
-  return String(v?.[0]?.[0] ?? "").trim();
+/**
+ * Respuestas fuera de opción ("SIN RESPUESTA") o vacías.
+ *
+ * Se recorren las filas que siguen a cada encabezado «Pregunta / Respuesta»
+ * hasta la primera fila vacía, de fotos o de otra sección. No se guardan: solo
+ * sirven para marcar la auditoría. Una respuesta así es un dato faltante, no
+ * un "No".
+ */
+function respuestasFueraDeOpcion(bloque: unknown[][]): string[] {
+  const fuera: string[] = [];
+  let enPreguntas = false;
+  for (const fila of bloque) {
+    const etiqueta = normalizar(texto(fila?.[COL.etiqueta]));
+    if (etiqueta === "pregunta") {
+      enPreguntas = true;
+      continue;
+    }
+    if (!enPreguntas) continue;
+    if (vacia(fila) || etiqueta.startsWith("evidencia") || /^[a-z]\)/.test(etiqueta)) {
+      enPreguntas = false;
+      continue;
+    }
+    const respuesta = fila?.[COL.valor];
+    if (typeof respuesta === "number") continue;
+    const r = normalizar(texto(respuesta));
+    if (!RESPUESTAS_VALIDAS.has(r)) {
+      fuera.push(`«${texto(fila?.[COL.etiqueta]).slice(0, 60)}»: ${texto(respuesta) || "(vacía)"}`);
+    }
+  }
+  return fuera;
 }
 
 export function parseAuditorias(
   titulos: string[],
-  rangos: Record<string, string[][]>,
+  rangos: Record<string, unknown[][]>,
 ): ResultadoSync<AuditoriaCruda> {
   const filas: AuditoriaCruda[] = [];
   const descartadas: { motivo: string; detalle: string }[] = [];
 
   for (const titulo of titulos) {
-    if (!esPestañaDeAuditoria(titulo)) continue;
+    const partes = partesDelTitulo(titulo);
+    if (!partes) continue;
+    const bloque = rangos[`'${titulo}'!${RANGO}`] ?? [];
 
-    const local = valorDe(rangos, titulo, CELDAS.local);
-    const fechaTexto = valorDe(rangos, titulo, CELDAS.fecha);
-    const puntajeTexto = valorDe(rangos, titulo, CELDAS.puntaje);
+    const local = texto(campo(bloque, ETIQUETAS.local)) || partes.local;
 
-    if (!local) {
-      descartadas.push({ motivo: "pestaña sin campo LOCAL", detalle: titulo });
-      continue;
-    }
-    const fecha = aFechaISO(fechaTexto);
-    if (!fecha) {
-      // Una auditoría sin fecha no se puede ubicar en la serie histórica
-      // ni deduplicar. Se descarta y se avisa: es señal de plantilla a
-      // medio completar, no de un error del sync.
-      descartadas.push({ motivo: "sin fecha de auditoría", detalle: `${titulo} · ${local}` });
-      continue;
-    }
-    const puntaje = aPorcentaje(puntajeTexto);
+    // La celda FECHA manda. El nombre de la pestaña es el respaldo si quedó vacía.
+    const fecha = aFechaISO(campo(bloque, ETIQUETAS.fecha)) ?? partes.fecha;
+
+    const puntaje = aPorcentaje(campo(bloque, ETIQUETAS.puntaje));
     if (puntaje === null) {
       descartadas.push({ motivo: "sin puntaje final", detalle: `${titulo} · ${local}` });
       continue;
     }
 
+    const notas: string[] = [];
+    const tabla = tablaDeResultados(bloque);
+    if (!tabla.encontrada) notas.push("falta la tabla de resultados");
+    else if (tabla.global === null) notas.push("la tabla de resultados no trae el resultado global");
+    else if (Math.abs(tabla.global - puntaje) > TOLERANCIA_PUNTAJE) {
+      notas.push(`puntaje final ${puntaje}% ≠ resultado global ${tabla.global}%`);
+    }
+    for (const d of tabla.dimensiones) {
+      if (!d.codigo) notas.push(`categoría sin equivalencia: «${d.titulo}»`);
+    }
+    for (const r of respuestasFueraDeOpcion(bloque)) notas.push(`respuesta fuera de opción ${r}`);
+
     filas.push({
       audit_sheet_label: local,
       audit_date: fecha,
-      auditor: valorDe(rangos, titulo, CELDAS.auditor) || null,
-      franchisee: valorDe(rangos, titulo, CELDAS.franquiciado) || null,
+      auditor: nombreOficial(texto(campo(bloque, ETIQUETAS.auditor))) || null,
+      franchisee: franquiciadoONulo(campo(bloque, ETIQUETAS.franquiciado)),
       score_pct: puntaje,
-      categories: dimensionesDe(rangos, titulo),
+      categories: tabla.dimensiones,
+      needs_review: notas.length > 0,
+      review_notes: notas,
       source_sheet: titulo,
-      // Local + fecha: si vuelven a auditar el mismo local otro día, entra
-      // como fila nueva y el histórico crece. Si el sync corre dos veces
-      // sobre la misma auditoría, no duplica.
-      source_row_hash: `auditoria|${normalizar(local)}|${fecha}`,
     });
   }
 

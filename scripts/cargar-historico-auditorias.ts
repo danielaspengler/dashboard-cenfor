@@ -176,9 +176,9 @@ function leerAuditorias(hoja: ExcelJS.Worksheet, dir: Directorio, locales: Local
       audit_date: fecha,
       score_pct: Math.round(puntaje * 10000) / 100,
       source_sheet: estimada ? ORIGEN_LOOKER_FECHA_ESTIMADA : ORIGEN_LOOKER,
-      // El nombre de la BASE y no el de la hoja: «Recta Martinolli» y «Recta»
-      // tienen que dar el mismo hash que la planilla de auditoría.
-      source_row_hash: `auditoria|${normalizar(local.name)}|${fecha}`,
+      // El slug del local, igual que el sync (C18): no depende de cómo cada
+      // fuente escriba el nombre.
+      source_row_hash: `auditoria|${local.slug}|${fecha}`,
     });
   });
 

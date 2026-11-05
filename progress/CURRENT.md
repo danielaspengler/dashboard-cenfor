@@ -7,7 +7,7 @@
 > archivo (estado). El detalle rico de todo lo construido antes del arnés está en
 > `../../memory.md` y `../HANDOFF.md`.
 
-**Última actualización:** 2026-11-02 (correcciones de fecha de MS, Recta Martinolli y cancelación evitable de PedidosYa: ver HISTORY)
+**Última actualización:** 2026-11-05 (parser de auditorías para el diseño nuevo: ver HISTORY)
 **Feature activa:** ninguna. C17 (histórico de auditorías) cerrada el 25/09/2026: los datos ya
 están en la base y el código se publicó el mismo día (commit 53409b1).
 **Lo primero que conviene abrir:** los pendientes con el cliente (umbrales de delivery, Woops,
@@ -23,11 +23,14 @@ Hobby es **por cuenta**, y si Papanato sumó crons el de CENFOR queda afuera. **
 dashboard-cenfor → Settings → Cron Jobs y los logs de /api/sync.** No hay acceso a Vercel desde
 Claude.
 
-**Auditorías de septiembre sin cargar.** El cliente sumó 6 pestañas nuevas a la planilla de
-auditorías (Nueva Cordoba 18-09-2026, Urca 20-09, Poeta Lugones 24-09, General Paz 25-09, Recta
-Martinolli 26-09, Carlos Paz 27-09) con otro formato: el parser no encuentra el campo LOCAL y las
-descarta. Hay que relevar el formato nuevo y adaptar el parser. Poeta Lugones no tenía
-`audit_sheet_label` (nunca se había auditado).
+**C18 · Auditorías con el diseño nuevo: implementada (05/11/2026), falta publicar.** Ver
+`specs/C18-auditorias-diseno-nuevo/SPEC.md`. Ensayo en seco: 13 auditorías (7 sep, 6 oct), 13
+matchean, 4 marcadas para revisión por "SIN RESPUESTA". Etiqueta de Recta → «Recta Martinolli»
+(`20261105120000`, aplicada). **Orden obligatorio para publicar:** (1) Daniela corre
+`20261105130000_auditorias_revision_y_clave_por_slug.sql` en el SQL Editor de Supabase (el
+conector MCP no ve este proyecto y no hay contraseña de la base); (2) recién ahí push, porque el
+sync escribe `needs_review` y sin la columna falla; (3) sync en producción y cruzar los 13
+puntajes en el tablero.
 
 **El snapshot de Google sigue en 01/09** aunque las reseñas llegan hasta el 28/09: la hoja
 `Rating_Snapshot` no se actualizó. Es del lado de la planilla del cliente, no del sync.

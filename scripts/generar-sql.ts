@@ -95,7 +95,7 @@ for (const a of aud.filas) {
   out.push(
     `insert into public.audits
   (location_id, audit_date, auditor, franchisee, score_pct, source_sheet, source_row_hash)
-select l.id, ${txt(a.audit_date)}, ${txt(a.auditor)}, ${txt(a.franchisee)}, ${num(a.score_pct)}, ${txt(a.source_sheet)}, ${txt(a.source_row_hash)}
+select l.id, ${txt(a.audit_date)}, ${txt(a.auditor)}, ${txt(a.franchisee)}, ${num(a.score_pct)}, ${txt(a.source_sheet)}, 'auditoria|' || l.slug || '|' || ${txt(a.audit_date)}
 from public.locations l join public.brands b on b.id = l.brand_id
 where b.slug = 'censurado' and lower(l.audit_sheet_label) = lower(${txt(a.audit_sheet_label)})
 on conflict (source_row_hash) do nothing;`,

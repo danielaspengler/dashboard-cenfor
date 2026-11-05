@@ -71,7 +71,9 @@ const real = process.env.SUPABASE_SERVICE_ROLE_KEY
   ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY)
   : null;
 
-const REFERENCIA = ["locations", "delivery_point_labels", "delivery_metric_defs"];
+// `audits` se lee para que el ensayo aplique la ventana de actualización (C18):
+// las auditorías cerradas que ya están en la base no se vuelven a escribir.
+const REFERENCIA = ["locations", "delivery_point_labels", "delivery_metric_defs", "audits"];
 
 const falso = {
   from(tabla: string) {
@@ -110,6 +112,10 @@ async function main() {
       for (const d of r.descartadas) console.log(`   · ${d.motivo} → ${d.detalle}`);
     } else {
       console.log("  descartadas: ninguna");
+    }
+    if (r.avisos?.length) {
+      console.log(`  avisos: ${r.avisos.length}`);
+      for (const a of r.avisos) console.log(`   · ${a.motivo} → ${a.detalle}`);
     }
   }
 

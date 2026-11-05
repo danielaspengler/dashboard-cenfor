@@ -38,6 +38,8 @@ export type ReporteFuente = {
   leidas: number;
   guardadas: number;
   descartadas: Descarte[];
+  /** Filas que se guardaron pero hay que mirar (p. ej. auditorías para revisión). */
+  avisos?: Descarte[];
   error?: string;
 };
 
@@ -227,37 +229,69 @@ async function syncAuditorias(
   supabase: SupabaseClient,
   dir: Directorio,
 ): Promise<ReporteFuente> {
-  // La planilla es una plantilla con una pestaña por local y una sola
-  // auditoría en cada una: la última. Cada corrida del sync archiva esa foto,
-  // así la base se vuelve el historial que la planilla no tiene.
+  // Una pestaña por auditoría ("Urca 20-09-2026"). Las pestañas del diseño
+  // anterior, de nombre fijo, ya no se leen: su agosto está en la base.
   const titulos = await fetchSheetTitles(PLANILLAS.auditorias);
   const pestañas = titulos.filter(esPestañaDeAuditoria);
   const rangos = await fetchSheetRanges(PLANILLAS.auditorias, pestañas.flatMap(rangosDe));
   const { filas, descartadas } = parseAuditorias(titulos, rangos);
+  const avisos: Descarte[] = [];
+
+  // Una auditoría se puede corregir hasta que se entrega al franquiciado. Las
+  // del mes en curso y el anterior se actualizan en cada corrida; las más
+  // viejas están cerradas: se cargan si faltan, pero no se pisan, para que el
+  // histórico quede fijo.
+  const abiertasDesde = inicioDelMesAnterior();
+  const { data: existentes, error: errExistentes } = await supabase
+    .from("audits")
+    .select("source_row_hash");
+  if (errExistentes) throw new Error(`No se pudo leer audits: ${errExistentes.message}`);
+  const yaGuardadas = new Set((existentes ?? []).map((f) => String(f.source_row_hash)));
 
   const aGuardar: Record<string, unknown>[] = [];
   for (const a of filas) {
     // Solo Censurado audita presencialmente; Formaggio no tiene pestañas acá.
-    const location_id = localPorAuditoria(dir, "censurado", a.audit_sheet_label);
-    if (!location_id) {
+    const local = localPorAuditoria(dir, "censurado", a.audit_sheet_label);
+    if ("error" in local) {
       descartadas.push({
-        motivo: "campo LOCAL sin equivalencia en Censurado",
-        detalle: `«${a.audit_sheet_label}» (pestaña «${a.source_sheet}»)`,
+        motivo: `campo LOCAL ${local.error} en Censurado`,
+        detalle:
+          `«${a.audit_sheet_label}» (pestaña «${a.source_sheet}»)` +
+          (local.candidatos.length ? ` · candidatos: ${local.candidatos.join(", ")}` : ""),
       });
       continue;
     }
+    if (!local.exacto) {
+      avisos.push({
+        motivo: "local reconocido por coincidencia parcial",
+        detalle: `«${a.audit_sheet_label}» → ${local.slug} (pestaña «${a.source_sheet}»)`,
+      });
+    }
+
+    // Slug + fecha: no depende de cómo la planilla escriba el local, así que
+    // una corrección en la pestaña actualiza la misma fila.
+    const source_row_hash = `auditoria|${local.slug}|${a.audit_date}`;
+    if (a.audit_date < abiertasDesde && yaGuardadas.has(source_row_hash)) continue;
+
+    if (a.needs_review) {
+      avisos.push({
+        motivo: "auditoría marcada para revisión",
+        detalle: `${a.source_sheet}: ${a.review_notes.join(" · ")}`,
+      });
+    }
     aGuardar.push({
-      location_id,
+      location_id: local.id,
       audit_date: a.audit_date,
       auditor: a.auditor,
       franchisee: a.franchisee,
       score_pct: a.score_pct,
-      // La columna existía desde el esquema inicial y se guardaba vacía. El
-      // desglose por dimensión es lo que el informe por local necesita para
+      // El desglose por categoría es lo que el informe por local necesita para
       // decir DÓNDE se perdió el puntaje, no solo cuánto.
       categories: a.categories,
+      needs_review: a.needs_review,
+      review_notes: a.review_notes.length ? a.review_notes : null,
       source_sheet: a.source_sheet,
-      source_row_hash: a.source_row_hash,
+      source_row_hash,
     });
   }
 
@@ -268,7 +302,22 @@ async function syncAuditorias(
     leidas: pestañas.length,
     guardadas: aGuardar.length,
     descartadas,
+    avisos,
   };
+}
+
+/** Primer día del mes anterior, en hora de Córdoba, como "AAAA-MM-01". */
+function inicioDelMesAnterior(hoy = new Date()): string {
+  const [anio, mes] = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Argentina/Cordoba",
+    year: "numeric",
+    month: "2-digit",
+  })
+    .format(hoy)
+    .split("-")
+    .map(Number);
+  const [a, m] = mes === 1 ? [anio - 1, 12] : [anio, mes - 1];
+  return `${a}-${String(m).padStart(2, "0")}-01`;
 }
 
 async function syncDelivery(

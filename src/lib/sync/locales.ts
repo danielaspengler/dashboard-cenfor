@@ -47,6 +47,8 @@ export type Directorio = {
    * su dirección en otra.
    */
   porPuntoDelivery: Map<string, string>;
+  /** id del local → slug. La clave de una auditoría se arma con el slug. */
+  slugPorId: Map<string, string>;
   total: number;
 };
 
@@ -69,11 +71,13 @@ export async function cargarDirectorio(
     porAuditoria: new Map(),
     porLooker: new Map(),
     porPuntoDelivery: new Map(),
+    slugPorId: new Map(),
     total: (data ?? []).length,
   };
 
   for (const l of (data ?? []) as FilaLocal[]) {
     const marca = Array.isArray(l.brands) ? l.brands[0]?.slug : l.brands?.slug;
+    dir.slugPorId.set(l.id, l.slug);
     if (l.google_place_id) dir.porPlaceId.set(l.google_place_id, l.id);
     if (!marca) continue;
     if (l.ms_form_label) dir.porFormularioMS.set(clave(marca, l.ms_form_label), l.id);
@@ -120,12 +124,43 @@ export function localPorFormularioMS(
   return dir.porFormularioMS.get(clave(marca, texto));
 }
 
+export type MatcheoAuditoria =
+  | { id: string; slug: string; exacto: boolean }
+  | { error: "sin coincidencia" | "más de una coincidencia"; candidatos: string[] };
+
+/**
+ * Local de una auditoría, con comparación tolerante.
+ *
+ * Primero la coincidencia exacta (sin mayúsculas, tildes ni espacios de más).
+ * Si no hay, se acepta UNA sola etiqueta que empiece con el texto, o con la
+ * que el texto empiece, por palabra completa: "Recta" ↔ "Recta Martinolli".
+ * Recta figura con los dos nombres según la fuente; mientras no se unifique en
+ * origen, esto evita perder la auditoría. Con cero o más de un candidato no se
+ * elige: se devuelve el error para avisar.
+ */
 export function localPorAuditoria(
   dir: Directorio,
   marca: string,
   texto: string,
-): string | undefined {
-  return dir.porAuditoria.get(clave(marca, texto));
+): MatcheoAuditoria {
+  const exacto = dir.porAuditoria.get(clave(marca, texto));
+  if (exacto) return { id: exacto, slug: dir.slugPorId.get(exacto) ?? exacto, exacto: true };
+
+  const buscado = normalizar(texto);
+  const prefijo = `${marca}|`;
+  const candidatos = [...dir.porAuditoria].filter(([k]) => {
+    if (!k.startsWith(prefijo)) return false;
+    const etiqueta = k.slice(prefijo.length);
+    return etiqueta.startsWith(`${buscado} `) || buscado.startsWith(`${etiqueta} `);
+  });
+  if (candidatos.length === 1) {
+    const id = candidatos[0][1];
+    return { id, slug: dir.slugPorId.get(id) ?? id, exacto: false };
+  }
+  return {
+    error: candidatos.length ? "más de una coincidencia" : "sin coincidencia",
+    candidatos: candidatos.map(([k]) => k.slice(prefijo.length)),
+  };
 }
 
 /** Local a partir del texto con el que lo nombra la planilla del Looker. */
