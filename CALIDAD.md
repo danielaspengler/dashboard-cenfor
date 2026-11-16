@@ -43,15 +43,20 @@
 - ❌ Dependencias sin verificar (revisá el paquete antes de instalarlo).
 - ❌ Cambiar el esquema de la base sin dejar el archivo de migración en `supabase/migrations/`.
 - ❌ Hardcodear la marca del cliente (nombre/colores/textos) en código nuevo.
+- ❌ `toISOString()` para fechas de calendario (corre el día por zona horaria).
+- ❌ Probar con usuarios reales o escribir datos de prueba con cuentas reales.
 
 ## La regla de oro: "listo" tiene una definición
 
 Nadie declara una feature terminada "de palabra". **Listo significa:**
 
 - `./init.sh` pasa.
-- `npm run typecheck` (o el typecheck del proyecto) pasa.
-- Los tests pasan.
-- Si hay UI, se ejercitó en un navegador real (Playwright) — golden path + bordes.
+- `npm run typecheck` y `npm run lint` pasan.
+- Los tests pasan (`npm test`, si el proyecto tiene).
+- Si hay UI, se ejercitó en un navegador real (Playwright) con un **usuario de prueba**:
+  golden path + bordes, y en tamaño celular si la app se usa en el celular.
+- Si la feature calcula o muestra números, se cruzó al menos uno contra la fuente (SQL o el
+  Excel original).
 - Si algo no se pudo probar, **se dice explícito.** No se disfraza de "listo".
 
 Esa verificación es trabajo del **revisor**. El implementador nunca se autodeclara listo.
@@ -71,6 +76,21 @@ Dónde documentarlo:
   y de ahí a las copias de las apps.
 
 Así el arnés se vuelve más sólido con cada tropiezo, en vez de repetir el mismo error.
+
+---
+
+## Patrón de este proyecto
+
+> Lo propio de ESTA app. Los tres agentes leen esta sección antes de trabajar. Los agentes son
+> iguales en todas las apps del kit: lo que es de una sola app va acá, no en el agente.
+
+- **Dónde vive la app:** en la raíz de esta carpeta `app/` (repo propio `dashboard-cenfor`).
+  Migraciones en `supabase/migrations/`. Producción: proyecto Vercel `dashboard-cenfor`.
+- **Es de un cliente de HOLT:** su proyecto de Supabase es distinto al de PAPANATO. Verificar el
+  proyecto antes de cualquier consulta.
+- **Puerto de desarrollo:** _(completar)_
+- **Usuarios de prueba:** ninguno todavía: el revisor no ejecuta acciones que guarden datos.
+- **Fuente de los números:** _(completar: qué tabla o Excel se usa para cruzar resultados)_
 
 ---
 

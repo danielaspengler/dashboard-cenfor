@@ -27,16 +27,20 @@ y luego, tras aprobar:
 
 | Rol | Herramientas | Por qué |
 |---|---|---|
-| **lider** | Read, Grep, Glob, Bash | Lee y explora. **No escribe código** (no tiene Write/Edit). |
+| **lider** | Read, Write, Edit, Grep, Glob, Bash | Lee y explora. Escribe **solo dentro de `specs/`**; nunca código. |
 | **implementador** | Read, Write, Edit, Grep, Glob, Bash | Es el único que modifica archivos. |
-| **revisor** | Read, Grep, Glob, Bash | Verifica y corre comandos. **No escribe features** (no tiene Write/Edit). |
+| **revisor** | Read, Grep, Glob, Bash + Playwright (navegador) + Supabase (solo lectura y advisors) | Verifica contra la realidad. **No escribe** (no tiene Write/Edit). |
 
-Que el líder y el revisor **no tengan** Write/Edit no es un olvido: es lo que garantiza que el
-líder planee y el revisor verifique, en vez de "arreglarlo ellos mismos" y romper la separación.
+El líder tiene Write/Edit solo para escribir la spec con acentos y formato correctos (antes la
+escribía por terminal y era frágil); su regla le prohíbe tocar nada fuera de `specs/`. Que el
+revisor **no tenga** Write/Edit no es un olvido: es lo que garantiza que verifique en vez de
+"arreglarlo él mismo" y romper la separación.
 
-> **Nota sobre Playwright:** el revisor prueba la UI vía Bash (`npx playwright ...`) o con las
-> herramientas MCP de Playwright si están disponibles en la sesión. Al instalar el arnés en una
-> app nueva, verificá que una de las dos vías funcione (el `init.sh` puede chequearlo).
+> **Nota sobre Playwright:** el revisor prueba la UI con las herramientas de Playwright del
+> plugin `playwright` de Claude Code (navegador real: navegar, hacer clic, completar, capturar).
+> Entra con los **usuarios de prueba** de `CALIDAD.md`. Para flujos que no se pueden hacer desde
+> el navegador (por ejemplo, preparar datos), puede usar scripts de Playwright por Bash, pero
+> siempre con usuarios de prueba.
 
 ## 2. Qué es una skill y cómo se ejecuta
 
@@ -67,7 +71,7 @@ review; el líder puede invocar una de investigación. La skill no reemplaza el 
 ## 3. Herramientas nativas que usan los roles
 
 - **Read / Grep / Glob** — leer y buscar en el código (los tres roles exploran así).
-- **Write / Edit** — crear y modificar archivos (solo el implementador).
+- **Write / Edit** — crear y modificar archivos (el implementador; el líder solo en `specs/`).
 - **Bash** — correr comandos: `./init.sh`, `npm run typecheck`, tests, git.
 - **Navegador (Playwright)** — el revisor prueba la UI en un navegador real cuando la hay.
 - **Subagentes (Task/Agent)** — para invocar a lider/implementador/revisor con contexto limpio.
