@@ -103,7 +103,7 @@
     },
     {
       "id": "C19",
-      "title": "Área Indicadores: Pulso del ciclo, Avance de OKR, Indicadores por área y Ficha de indicador. Une el tablero HTML de OKR al dashboard, leyendo las vistas que Denise dejó en Supabase. Construida el 28/12/2026 y verificada en local en modo demo. Daniela la vio con su login, decidió que los socios ven todo y dio el OK para publicar. PENDIENTE: el SQL de Denise que falta (lista en supabase/README.md) y el valor de KR 2.1. Receta: specs/C19-indicadores-y-okr/SPEC.md.",
+      "title": "Área Indicadores: Pulso del ciclo, Avance de OKR, Indicadores por área y Ficha de indicador. Une el tablero HTML de OKR al dashboard, leyendo las vistas que Denise dejó en Supabase. Construida el 28/12/2026 y verificada en local en modo demo. Daniela la vio con su login, decidió que los socios ven todo y dio el OK para publicar. PENDIENTE: el SQL de Denise que falta (lista en supabase/README.md). Receta: specs/C19-indicadores-y-okr/SPEC.md.",
       "status": "in_progress"
     }
   ],

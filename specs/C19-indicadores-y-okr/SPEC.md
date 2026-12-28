@@ -17,5 +17,4 @@
 CA-1, CA-2 y CA-5 se chequean con `scripts/probar-indicadores.ts`.
 
 ## Pendiente
-- KR 2.1 sin valor: su filtro pide el total y el dato está cargado por marca.
 - Falta parte del SQL de Denise: la lista está en `supabase/README.md`.

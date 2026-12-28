@@ -2,14 +2,14 @@
 
 **Última actualización:** 2026-12-28
 **Feature activa:** C19 — área Indicadores (publicada el 28/12/2026). C18 sigue abierta: falta confirmar producción.
-**Próximo paso:** Denise corrige KR 2.1 y pasa el SQL que falta.
+**Próximo paso:** Denise pasa el SQL que falta.
 
 > El CURRENT largo (hasta 05/11/2026) quedó entero en `progress/2026-12-04-current-archivado.md`.
 > Producción: https://dashboard-cenfor.vercel.app · dev: `npm run dev` (puerto 3100).
 
 ## En curso
 - **C19:** publicada con OK de Daniela, que la vio con su login; los socios ven todo. El push subió
-  también 7e7f937 y 4147ec2. Avisos para Denise: KR 2.1 sin valor (su filtro pide «total» y el dato está por
+  también 7e7f937 y 4147ec2. Avisos para Denise: KR 2.1 corregido el 28/12 (filtraba por «total» y el dato está por
   marca), textos sin tildes, y falta parte de su SQL (la lista está en `supabase/README.md`).
 - **C18:** el código se pusheó el 05/11 pero producción seguía con el viejo. Si el viejo corre,
   reescribe 5 auditorías de agosto con clave vieja: buscar `source_row_hash` que no empiece con
