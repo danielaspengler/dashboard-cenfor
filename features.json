@@ -1,6 +1,6 @@
 {
   "project": "Dashboard CENFOR",
-  "updated": "2026-09-25",
+  "updated": "2026-12-28",
   "_nota": "Fuente de verdad de qué falta. Las recetas de cada feature van en specs/C{n}-{slug}/. Prefijo 'C' (CENFOR) para no confundir con las 'D' del Dashboard de Papanato ni las 'F' de Proyecto ORIGEN. Sembrado el 08/09/2026 desde HOLT/CENFOR/memory.md y proyecto-dashboard/HANDOFF.md, que son el registro de lo construido ANTES de instalar el arnés.",
   "_contexto": {
     "que_es": "Tablero de operaciones de CENFOR: reseñas de Google, mystery shopper, auditorías presenciales y delivery, alimentado solo desde planillas de Google Drive.",
@@ -98,12 +98,12 @@
     },
     {
       "id": "C18",
-      "title": "Auditorías con el diseño nuevo (una pestaña 'Local DD-MM-AAAA' por auditoría). Parser por etiquetas y texto, categorías con codigo estable (Luuma tiene 7), marca de revisión (C8 vs resultado global, respuestas fuera de opción como 'SIN RESPUESTA'), franquiciado null si no es nombre, matcheo de local tolerante con aviso, clave slug+fecha, ventana de actualización mes en curso + anterior. Implementada el 05/11/2026; ensayo 13/13 con 4 marcadas. PENDIENTE: Daniela corre la migración 20261105130000 en el SQL Editor, después push + sync en producción. Receta: specs/C18-auditorias-diseno-nuevo/SPEC.md.",
-      "status": "in_progress"
+      "title": "Auditorías con el diseño nuevo (una pestaña 'Local DD-MM-AAAA' por auditoría). Parser por etiquetas y texto, categorías con codigo estable (Luuma tiene 7), marca de revisión (C8 vs resultado global, respuestas fuera de opción como 'SIN RESPUESTA'), franquiciado null si no es nombre, matcheo de local tolerante con aviso, clave slug+fecha, ventana de actualización mes en curso + anterior. Implementada el 05/11/2026; ensayo 13/13 con 4 marcadas. CERRADA el 28/12/2026: código en producción y las 34 auditorías desde agosto con la clave nueva. Receta: specs/C18-auditorias-diseno-nuevo/SPEC.md.",
+      "status": "done"
     },
     {
       "id": "C19",
-      "title": "Área Indicadores: Pulso del ciclo, Avance de OKR, Indicadores por área y Ficha de indicador. Une el tablero HTML de OKR al dashboard, leyendo las vistas que Denise dejó en Supabase. Construida el 28/12/2026 y verificada en local en modo demo. Daniela la vio con su login, decidió que los socios ven todo y dio el OK para publicar. PENDIENTE: el SQL de Denise que falta (lista en supabase/README.md). Receta: specs/C19-indicadores-y-okr/SPEC.md.",
+      "title": "Área Indicadores: Pulso del ciclo, Avance de OKR, Indicadores por área y Ficha de indicador. Une el tablero HTML de OKR al dashboard, leyendo las vistas que Denise dejó en Supabase. Construida el 28/12/2026 y verificada en local en modo demo. Daniela la vio con su login, decidió que los socios ven todo y dio el OK para publicar. PENDIENTE: el SQL de Denise que falta (lista en supabase/README.md) y definir si el KR 2.1 mide locales o todos los canales. Receta: specs/C19-indicadores-y-okr/SPEC.md.",
       "status": "in_progress"
     }
   ],

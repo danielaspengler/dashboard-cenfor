@@ -1,26 +1,22 @@
 # Estado actual — Dashboard CENFOR
 
 **Última actualización:** 2026-12-28
-**Feature activa:** C19 — área Indicadores (publicada el 28/12/2026). C18 sigue abierta: falta confirmar producción.
-**Próximo paso:** Denise pasa el SQL que falta.
+**Feature activa:** C19 — Indicadores y OKR (publicada; faltan el SQL de Denise y definir el KR 2.1)
+**Próximo paso:** cuando Denise mande `41_esquema_faltante.sql` y la consulta de permisos, compararlos
+con la base y guardarlos en `supabase/referencia/`.
 
-> El CURRENT largo (hasta 05/11/2026) quedó entero en `progress/2026-12-04-current-archivado.md`.
 > Producción: https://dashboard-cenfor.vercel.app · dev: `npm run dev` (puerto 3100).
+> Historia hasta el 05/11/2026: `progress/2026-12-04-current-archivado.md`.
 
 ## En curso
-- **C19:** publicada con OK de Daniela, que la vio con su login; los socios ven todo. El push subió
-  también 7e7f937 y 4147ec2. Avisos para Denise: KR 2.1 corregido el 28/12 (filtraba por «total» y el dato está por
-  marca), textos sin tildes, y falta parte de su SQL (la lista está en `supabase/README.md`).
-- **C18:** el código se pusheó el 05/11 pero producción seguía con el viejo. Si el viejo corre,
-  reescribe 5 auditorías de agosto con clave vieja: buscar `source_row_hash` que no empiece con
-  `auditoria|censurado-` y borrarlas. Spec: `specs/C18-auditorias-diseno-nuevo/SPEC.md`.
-- **Cron diario:** desde el 28/09 no guardaba solo. El sync a mano anda. Revisar Vercel →
-  dashboard-cenfor → Cron Jobs (el tope de 2 crons es por cuenta, compartido con Papanato).
-- **04/12:** base al día (sync completo desde local). Formaggio ahora tiene 4 locales
-  (Obispo Salguero + Obispo Trejo en Nueva Córdoba) y delivery 3 puntos nuevos. Detalle en
-  `progress/2026-12-04-formaggio-obispo-trejo.md`.
+- **C19:** detalle, decisiones y pedido a Denise en `progress/2026-12-28-indicadores-y-okr.md`.
+- **Denise:** SQL faltante, permisos de `cargar_*`, tildes en nombres de objetivos y KR, y avisarle que
+  el KR 2.1 ya se corrigió en la base.
+- El menú fijo tapa más de la mitad de la pantalla en celular, en todo el tablero.
 
 ## Pendientes de Daniela
+- **KR 2.1 dice «(locales)» pero mide todos los canales, franquicias incluidas.** ¿Se cambia el nombre
+  o el cálculo? Si es el cálculo, también cambia la meta (Denise).
 - placeId de Google de **Formaggio Obispo Trejo** y de **Censurado Luuma**.
 - Umbrales de delivery (reclamos, cancelaciones, demora, disponibilidad).
 - ¿Woops Nueva Córdoba operó en agosto? (100% cancelación evitable en PedidosYa).
@@ -30,14 +26,15 @@
 - Avisos al cliente: fechas con `AAAA` en las planillas; huecos en datos económicos (ver archivado).
 
 ## Gotchas vigentes
-- `npm run ensayo-sync` usa una **maqueta** de locales, no la base: sus descartes pueden ser
-  falsos. Para el veredicto real, `ejecutarSync` con el cliente de servicio.
-- Cuando un formulario/app renombra un local o tienda, el sync descarta y avisa: se resuelve con
-  una etiqueta (`ms_form_label` o `delivery_point_labels`). En MS la huella incluye el texto
-  del local: cambiar la etiqueta obliga a reescribir las huellas guardadas.
-- El MCP de Supabase no ve este proyecto: las migraciones de esquema las corre Daniela en el
-  SQL Editor; los cambios de datos se pueden hacer con la clave de servicio.
+- `npm run ensayo-sync` usa una **maqueta** de locales: sus descartes pueden ser falsos. Para el
+  veredicto real, `ejecutarSync` con el cliente de servicio.
+- Si un formulario/app renombra un local, el sync descarta y avisa: se resuelve con una etiqueta
+  (`ms_form_label` o `delivery_point_labels`). En MS obliga a reescribir las huellas guardadas
+  (`progress/2026-12-04-formaggio-obispo-trejo.md`).
+- El MCP de Supabase no ve este proyecto: el esquema se cambia en el SQL Editor; los datos, con la
+  clave de servicio.
+- PostgREST corta en 1.000 filas sin avisar: `indicadores` ya las pasa, se lee de a páginas.
+- PostgREST cachea el esquema: tras un `alter table`, verificar el contenido, no el «ok».
 - Turbopack roto en esta máquina (`--webpack` ya está en `npm run dev`).
 - «JWT issued at future» en scripts: reloj adelantado; repetir antes de investigar.
-- PostgREST cachea el esquema: tras un `alter table`, verificar el contenido, no el «ok».
-- Antes de `git add -A`, mirar `git status` (se ignoró `.env*` entero por una fuga vieja).
+- Antes de `git add -A`, mirar `git status`.
