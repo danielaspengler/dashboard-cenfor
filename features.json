@@ -100,6 +100,11 @@
       "id": "C18",
       "title": "Auditorías con el diseño nuevo (una pestaña 'Local DD-MM-AAAA' por auditoría). Parser por etiquetas y texto, categorías con codigo estable (Luuma tiene 7), marca de revisión (C8 vs resultado global, respuestas fuera de opción como 'SIN RESPUESTA'), franquiciado null si no es nombre, matcheo de local tolerante con aviso, clave slug+fecha, ventana de actualización mes en curso + anterior. Implementada el 05/11/2026; ensayo 13/13 con 4 marcadas. PENDIENTE: Daniela corre la migración 20261105130000 en el SQL Editor, después push + sync en producción. Receta: specs/C18-auditorias-diseno-nuevo/SPEC.md.",
       "status": "in_progress"
+    },
+    {
+      "id": "C19",
+      "title": "Área Indicadores: Pulso del ciclo, Avance de OKR, Indicadores por área y Ficha de indicador. Une el tablero HTML de OKR al dashboard, leyendo las vistas que Denise dejó en Supabase. Construida el 28/12/2026 y verificada en local en modo demo. Daniela la vio con su login, decidió que los socios ven todo y dio el OK para publicar. PENDIENTE: el SQL de Denise en supabase/migrations/ y el valor de KR 2.1. Receta: specs/C19-indicadores-y-okr/SPEC.md.",
+      "status": "in_progress"
     }
   ],
   "_esperando_definicion_de_daniela": [

@@ -7,6 +7,10 @@ import {
   Truck,
   ListChecks,
   FileText,
+  Activity,
+  Target,
+  Gauge,
+  ChartLine,
   type LucideIcon,
 } from "lucide-react";
 
@@ -103,6 +107,20 @@ export const NAVIGATION: NavArea[] = [
         icon: ChartColumn,
         status: "activo",
       },
+    ],
+  },
+  {
+    // Los indicadores de todas las áreas y los OKR del ciclo. Área propia y no
+    // una sección de Operaciones: cruza marketing, fábrica, administración.
+    label: "Indicadores",
+    slug: "indicadores",
+    icon: Gauge,
+    status: "activo",
+    sections: [
+      { label: "Pulso del ciclo", href: "/indicadores/pulso", icon: Activity, status: "activo" },
+      { label: "Avance de OKR", href: "/indicadores/okr", icon: Target, status: "activo" },
+      { label: "Indicadores por área", href: "/indicadores/areas", icon: Gauge, status: "activo" },
+      { label: "Ficha de indicador", href: "/indicadores/ficha", icon: ChartLine, status: "activo" },
     ],
   },
   // Marketing y Administración estaban acá en gris, copiadas del esqueleto del

@@ -161,3 +161,22 @@ export function nivelResena(puntaje: number | null | undefined) {
   if (puntaje >= RESENAS.amarillo) return NIVELES[2];
   return NIVELES[3];
 }
+
+// Semáforo de los INDICADORES y los OKR. El nivel lo decide la base, contra el
+// límite de cada indicador: acá solo está cómo se dibuja. Cada uno lleva su
+// forma además del color, para que se distingan sin depender de verlo.
+export type NivelSemaforo = "verde" | "ambar" | "rojo" | "sin";
+
+export const SEMAFORO: Record<NivelSemaforo, { nombre: string; forma: string; color: string }> = {
+  verde: { nombre: "Verde", forma: "●", color: "#15803d" },
+  ambar: { nombre: "Ámbar", forma: "■", color: "#d97706" },
+  rojo: { nombre: "Rojo", forma: "▲", color: "#b91c1c" },
+  sin: { nombre: "Sin medir", forma: "○", color: "#8a8a84" },
+};
+
+// Estado de las tareas del OKR: no es un semáforo, es cuánto se avanzó.
+export const COLOR_TAREAS = {
+  completadas: "var(--color-serie-1)",
+  en_proceso: "var(--color-serie-2)",
+  pendientes: "#cfcabf",
+} as const;
