@@ -30,6 +30,20 @@ los mantienen los syncs.
 Los dos archivos son idempotentes (`on conflict do nothing`): correrlos otra vez no
 duplica nada. Se generan con `scripts/generar-sql.ts` a partir de las planillas vivas.
 
+## `referencia/` — el esquema que cargó Denise
+
+`20261228_indicadores_okr_fudo.sql` es un volcado del estado real de la base al 28/12/2026:
+13 tablas, sus políticas de lectura y 7 vistas. **No se corre**: registra lo que ya existe.
+
+Comparado contra la base el 28/12/2026, las columnas de las 13 tablas coinciden. Para poder
+recrear la base desde cero falta el SQL de:
+
+- Tablas `periodo_reglas` y `cdp_dotacion`, con sus políticas.
+- Vistas `mystery_visitas_periodo` y `mystery_por_periodo`.
+- Columna `locations.fudo_account`.
+- Las cinco funciones `cargar_*` y sus permisos de ejecución (migraciones 33, 34, 36, 37 y 39
+  de Denise).
+
 ## Modelo de datos
 
 Lo que distingue este esquema del maestro de Papanato:
