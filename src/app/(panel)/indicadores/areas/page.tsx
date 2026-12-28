@@ -11,7 +11,7 @@ import {
   type IndicadorConSeries,
 } from "@/lib/indicadores";
 import { etiquetaMes, type Busqueda } from "@/lib/filtros";
-import { FiltroOpciones } from "@/components/filtros";
+import { FiltroMeses, FiltroOpciones } from "@/components/filtros";
 import { Card, PageHeader, SinDato } from "@/components/ui";
 import { Cambio, Semaforo } from "@/components/indicadores";
 
@@ -101,15 +101,11 @@ export default async function AreasPage({ searchParams }: { searchParams: Promis
                 ...areas.map((a) => ({ valor: a.slug, etiqueta: `${a.nombre} (${a.propios.length})` })),
               ]}
             />
-            <FiltroOpciones
-              rotulo="Mes"
-              param="mes"
+            <FiltroMeses
               actual={mes}
-              porDefecto={ULTIMO_DATO}
-              opciones={[
-                { valor: ULTIMO_DATO, etiqueta: "Último mes cerrado" },
-                ...meses.map((m) => ({ valor: m, etiqueta: `${etiquetaMes(m)}${m === enCurso ? " (en curso)" : ""}` })),
-              ]}
+              meses={meses}
+              inicial={{ valor: ULTIMO_DATO, etiqueta: "Último mes cerrado" }}
+              enCurso={enCurso}
             />
           </div>
         }

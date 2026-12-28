@@ -98,15 +98,23 @@ function useCambiarParam() {
  * es un atajo para encontrar el mes, NO un período: apretarlo no cambia los
  * números, solo qué meses ofrece la lista (decisión de Daniela, 28/09/2026).
  * Con un solo año cargado no hay botones de año.
+ *
+ * `inicial` reemplaza a "Todo" como primer botón y valor por defecto: en
+ * Indicadores es el último mes cerrado. `enCurso` marca en la lista el mes que
+ * todavía no cerró.
  */
 export function FiltroMeses({
   actual,
   meses,
   conTodo = true,
+  inicial = { valor: MES_TODO, etiqueta: "Todo" },
+  enCurso,
 }: {
   actual: string;
   meses: string[];
   conTodo?: boolean;
+  inicial?: { valor: string; etiqueta: string };
+  enCurso?: string;
 }) {
   const cambiar = useCambiarParam();
   // El año que se apretó y todavía no tiene mes elegido. Mientras es null, el
@@ -118,13 +126,13 @@ export function FiltroMeses({
 
   // El default no se escribe en la URL: sin parámetros y con el default puesto
   // tienen que ser la misma dirección.
-  const porDefecto = conTodo ? MES_TODO : meses[0];
+  const porDefecto = conTodo ? inicial.valor : meses[0];
   const anios = [...new Set(meses.map((m) => m.slice(0, 4)))].sort();
   const anioVisto =
     anioElegido ??
-    (actual !== MES_TODO ? actual.slice(0, 4) : anios.length === 1 ? anios[0] : null);
+    (actual !== inicial.valor ? actual.slice(0, 4) : anios.length === 1 ? anios[0] : null);
   const delAnio = meses.filter((m) => m.startsWith(anioVisto ?? "-")).sort();
-  const enTodo = actual === MES_TODO && anioElegido === null;
+  const enTodo = actual === inicial.valor && anioElegido === null;
 
   const elegirMes = (m: string) => {
     setAnioElegido(null);
@@ -141,8 +149,8 @@ export function FiltroMeses({
       {(conTodo || anios.length > 1) && (
         <Grupo>
           {conTodo && (
-            <Boton activo={enTodo} onClick={() => elegirMes(MES_TODO)}>
-              Todo
+            <Boton activo={enTodo} onClick={() => elegirMes(inicial.valor)}>
+              {inicial.etiqueta}
             </Boton>
           )}
           {anios.length > 1 &&
@@ -168,6 +176,7 @@ export function FiltroMeses({
           {delAnio.map((m) => (
             <option key={m} value={m}>
               {etiquetaMes(m).split(" ")[0]}
+              {m === enCurso && " (en curso)"}
             </option>
           ))}
         </select>
